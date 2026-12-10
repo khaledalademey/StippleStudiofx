@@ -1,0 +1,1946 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>رذاذ الحبر — Stipple Art Studio | خالد صلاح الأديمي</title>
+    <!-- تحميل خط Cairo بجميع الأوزان -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@200..900&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        cairo: ['Cairo', 'sans-serif'],
+                    },
+                    colors: {
+                        obsidian: '#0a0f0c',
+                        forestDark: '#0f1713',
+                        cardBg: '#131d18',
+                        cardHover: '#18251e',
+                        borderEmerald: '#1f3329',
+                        emeraldGlow: '#22c55e',
+                        emeraldBright: '#1ed760',
+                        emeraldMuted: '#15803d',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        * {
+            font-family: 'Cairo', sans-serif !important;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #080c0a;
+            color: #e2ede7;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+
+        /* شريط التمرير المخصص */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0d1410;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #233b2f;
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #22c55e;
+        }
+
+        /* شريط التمرير المنزلق Sliders */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 6px;
+            background: #1b2b23;
+            border-radius: 999px;
+            outline: none;
+            border: 1px solid #263d31;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #22c55e;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(34, 197, 94, 0.6);
+            border: 2px solid #0a0f0c;
+            transition: transform 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+            background: #4ade80;
+        }
+
+        /* منتقي الألوان */
+        input[type="color"] {
+            -webkit-appearance: none;
+            border: none;
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            cursor: pointer;
+            background: transparent;
+            padding: 0;
+        }
+        input[type="color"]::-webkit-color-swatch-wrapper {
+            padding: 0;
+        }
+        input[type="color"]::-webkit-color-swatch {
+            border: 2px solid #2b4739;
+            border-radius: 8px;
+        }
+
+        /* توهج ناعم للبطاقات */
+        .launcher-window {
+            background: linear-gradient(180deg, #0e1511 0%, #0a0f0c 100%);
+            border: 1px solid #1e3127;
+            box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.85), 0 0 30px rgba(34, 197, 94, 0.05);
+        }
+
+        .emerald-card {
+            background: rgba(19, 29, 24, 0.92);
+            border: 1px solid #1f3329;
+            transition: all 0.2s ease;
+        }
+        .emerald-card:hover {
+            border-color: #2b493a;
+        }
+
+        .btn-primary-glow {
+            background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+            box-shadow: 0 4px 20px rgba(34, 197, 94, 0.35);
+            color: #05140b;
+        }
+        .btn-primary-glow:hover {
+            background: linear-gradient(135deg, #4ade80 0%, #22c55e 100%);
+            box-shadow: 0 6px 25px rgba(34, 197, 94, 0.5);
+            transform: translateY(-1px);
+        }
+
+        .step-dot-active {
+            background-color: #22c55e;
+            box-shadow: 0 0 12px #22c55e;
+            border-color: #86efac;
+        }
+
+        .canvas-checker {
+            background-color: #0b110e;
+            background-image: radial-gradient(#1b2c23 1px, transparent 1px);
+            background-size: 16px 16px;
+        }
+
+        .modal-backdrop {
+            background: rgba(4, 8, 6, 0.85);
+            backdrop-filter: blur(8px);
+        }
+
+        @keyframes pulse-slow {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.45; }
+        }
+        .animate-pulse-dot {
+            animation: pulse-slow 2s infinite ease-in-out;
+        }
+
+        /* تحسين عرض الكانفاس ومنطقة المعاينة على شاشات الهواتف المحمولة */
+        .preview-stage-box {
+            width: 100%;
+            min-height: 340px;
+        }
+        #outputCanvas, #originalCanvas {
+            display: block;
+            max-width: 100%;
+            height: auto;
+            object-fit: contain;
+        }
+        #outputCanvas.hidden, #originalCanvas.hidden {
+            display: none !important;
+        }
+
+        @media (max-width: 900px) {
+            .preview-stage-box {
+                min-height: 280px !important;
+                max-height: 68vh !important;
+                padding: 8px;
+            }
+            #outputCanvas, #originalCanvas {
+                width: 100% !important;
+                height: auto !important;
+                max-height: 65vh !important;
+                min-height: 260px !important;
+                display: block;
+                object-fit: contain;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen p-2 sm:p-4 md:p-6 flex items-center justify-center">
+
+    <!-- حاوية نافذة التطبيق الرئيسية -->
+    <div class="launcher-window w-full max-w-[1440px] rounded-2xl overflow-hidden flex flex-col">
+        
+        <!-- شريط العنوان العلوي (Window Title Bar) -->
+        <header class="bg-[#0b110e] border-b border-[#1b2c24] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 select-none">
+            <div class="flex items-center gap-3">
+                <!-- أزرار التحكم بالنافذة -->
+                <div class="flex items-center gap-1.5" dir="ltr">
+                    <span class="w-3 h-3 rounded-full bg-[#ff5f56] inline-block"></span>
+                    <span class="w-3 h-3 rounded-full bg-[#ffbd2e] inline-block"></span>
+                    <span class="w-3 h-3 rounded-full bg-[#27c93f] inline-block"></span>
+                </div>
+                <div class="h-4 w-[1px] bg-[#1f3329] mx-1"></div>
+                <span class="text-xs sm:text-sm font-semibold text-emerald-100/90 tracking-wide" data-i18n="windowTitle">
+                    رذاذ الحبر — محرك التنقيط الفني | خالد صلاح الأديمي
+                </span>
+            </div>
+
+            <!-- شارات الرصيد الأسبوعي + الترقية + التبرع + تبديل اللغة -->
+            <div class="flex items-center gap-2 flex-wrap">
+                <!-- شارة الرصيد الأسبوعي / PRO -->
+                <button id="headerQuotaBtn" class="flex items-center gap-1.5 bg-[#122019] hover:bg-[#192c22] border border-[#254234] text-emerald-300 text-xs font-bold px-3 py-1 rounded-full transition cursor-pointer">
+                    <span id="quotaHeaderDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                    <span id="headerQuotaText">50 / 50 تجربة مجانية</span>
+                </button>
+
+                <!-- زر الاشتراك الشهري PRO $10 -->
+                <button id="openSubModalBtn" class="flex items-center gap-1.5 bg-gradient-to-r from-amber-500/20 to-emerald-500/20 hover:from-amber-500/30 hover:to-emerald-500/30 border border-amber-400/40 text-amber-300 text-xs font-extrabold px-3 py-1 rounded-full transition cursor-pointer">
+                    <svg class="w-3.5 h-3.5 text-amber-400" fill="currentColor" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
+                    <span data-i18n="proNavBtn">PRO • $10/شهر</span>
+                </button>
+
+                <!-- زر التبرع السريع PayPal -->
+                <button id="openDonateModalBtn" class="flex items-center gap-1.5 bg-[#0f2236] hover:bg-[#152f4a] border border-sky-500/40 text-sky-300 text-xs font-bold px-3 py-1 rounded-full transition cursor-pointer">
+                    <svg class="w-3.5 h-3.5 text-sky-400" fill="currentColor" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+                    <span data-i18n="donateNavBtn">ادعمنا PayPal</span>
+                </button>
+
+                <!-- زر تبديل اللغة -->
+                <button id="langToggleBtn" class="flex items-center gap-1.5 bg-[#15241c] hover:bg-[#1c3026] border border-[#284436] text-emerald-300 text-xs font-bold px-3 py-1 rounded-lg transition cursor-pointer">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"></path></svg>
+                    <span id="langToggleText">English</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- جسم التطبيق الرئيسي: عمودان (منطقة المعاينة + لوحة التحكم) -->
+        <main class="grid grid-cols-1 lg:grid-cols-12 gap-4 p-3 sm:p-5">
+
+            <!-- العمود الأيمن في RTL (لوحة التحكم والإعدادات - 4 أعمدة من 12) -->
+            <aside class="lg:col-span-4 flex flex-col gap-3.5 order-2 lg:order-1">
+                
+                <!-- بطاقة الهوية والعنوان -->
+                <div class="emerald-card rounded-2xl p-4 relative overflow-hidden">
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="text-[11px] font-bold bg-[#182c22] text-emerald-400 border border-[#264636] px-2.5 py-0.5 rounded-full" data-i18n="engineTag">
+                                    نواة الرذاذ الحبيبي v2.5
+                                </span>
+                                <span id="planStatusPill" class="text-[11px] font-bold text-emerald-300 bg-[#0d1612] px-2 py-0.5 rounded-md border border-[#1a2b23]" data-i18n="freeTierPill">
+                                    الباقة المجانية
+                                </span>
+                            </div>
+                            <h1 class="text-2xl sm:text-3xl font-extrabold text-emerald-400 tracking-tight mt-1" data-i18n="appName">
+                                رذاذ الحبر الفني
+                            </h1>
+                            <p class="text-xs text-emerald-100/75 mt-1 font-medium" data-i18n="creatorLine">
+                                تصميم وبرمجة: <span class="text-emerald-300 font-bold">خالد صلاح الأديمي</span>
+                            </p>
+                        </div>
+                        <div class="w-11 h-11 rounded-xl bg-[#162920] border border-[#284738] flex items-center justify-center text-emerald-400 shrink-0 shadow-inner">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01"></path></svg>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- بطاقة الحصة الأسبوعية المجانية والاشتراك -->
+                <div class="emerald-card rounded-2xl p-4 flex flex-col gap-2.5 border-emerald-500/25">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-emerald-300 flex items-center gap-1.5">
+                            <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            <span data-i18n="quotaCardTitle">رصيد التجارب الأسبوعي</span>
+                        </span>
+                        <span id="sidebarQuotaCount" class="text-xs font-extrabold font-mono text-emerald-400 bg-[#0c1410] px-2.5 py-0.5 rounded-md border border-[#1f3329]">
+                            50 / 50
+                        </span>
+                    </div>
+
+                    <!-- شريط تقدم الرصيد المتبقي -->
+                    <div class="w-full h-2 bg-[#0c1410] rounded-full overflow-hidden border border-[#1e3127]">
+                        <div id="quotaProgressBar" class="h-full bg-gradient-to-r from-emerald-500 to-emerald-300 transition-all duration-300" style="width: 100%;"></div>
+                    </div>
+
+                    <div class="flex items-center justify-between text-[11px] text-emerald-100/65">
+                        <span id="quotaResetInfo">يتجدد تلقائياً خلال 7 أيام</span>
+                        <button id="sidebarUpgradeLink" class="text-amber-300 hover:text-amber-200 font-bold underline cursor-pointer" data-i18n="upgradeNowSmall">
+                            اشتراك غير محدود ($10/شهر)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- بطاقة حالة المعالجة ومراحل التوليد (مطابقة لواجهة اللانشر) -->
+                <div class="emerald-card rounded-2xl p-4">
+                    <div class="flex items-center justify-between mb-2">
+                        <div class="flex items-center gap-2">
+                            <span id="statusIndicatorDot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse-dot"></span>
+                            <span class="text-xs font-bold text-emerald-300" data-i18n="statusLabel">حالة المعالجة والتنقيط</span>
+                        </div>
+                        <span id="resolutionBadge" class="text-[11px] font-mono text-emerald-200/60 bg-[#0d1511] px-2 py-0.5 rounded border border-[#1d2f26]">
+                            1200 × 800 px
+                        </span>
+                    </div>
+
+                    <h2 id="statusHeadline" class="text-base sm:text-lg font-bold text-white mb-0.5" data-i18n="statusReadyTitle">
+                        جاهز — تم توليد اللوحة بنجاح
+                    </h2>
+                    <p id="statusSubtext" class="text-xs text-emerald-100/60 mb-4" data-i18n="statusReadyDesc">
+                        اختر صورة من جهازك أو عدّل خصائص الرذاذ واللون بالأسفل.
+                    </p>
+
+                    <!-- شريط المراحل الأربع -->
+                    <div class="relative flex items-center justify-between px-2 pt-1 pb-2">
+                        <div class="absolute left-4 right-4 top-3.5 h-[2px] bg-[#1e3128] -z-0"></div>
+                        <div id="progressLine" class="absolute right-4 top-3.5 h-[2px] bg-emerald-500 transition-all duration-300 -z-0" style="width: 92%;"></div>
+                        
+                        <div class="flex flex-col items-center gap-1.5 z-10">
+                            <span id="stepDot1" class="w-3.5 h-3.5 rounded-full border-2 step-dot-active transition"></span>
+                            <span class="text-[10px] text-emerald-200/80 font-semibold" data-i18n="step1">تحميل الصورة</span>
+                        </div>
+                        <div class="flex flex-col items-center gap-1.5 z-10">
+                            <span id="stepDot2" class="w-3.5 h-3.5 rounded-full border-2 step-dot-active transition"></span>
+                            <span class="text-[10px] text-emerald-200/80 font-semibold" data-i18n="step2">تحليل الظلال</span>
+                        </div>
+                        <div class="flex flex-col items-center gap-1.5 z-10">
+                            <span id="stepDot3" class="w-3.5 h-3.5 rounded-full border-2 step-dot-active transition"></span>
+                            <span class="text-[10px] text-emerald-200/80 font-semibold" data-i18n="step3">توليد الرذاذ</span>
+                        </div>
+                        <div class="flex flex-col items-center gap-1.5 z-10">
+                            <span id="stepDot4" class="w-3.5 h-3.5 rounded-full border-2 step-dot-active transition"></span>
+                            <span class="text-[10px] text-emerald-200/80 font-semibold" data-i18n="step4">جاهز للحفظ</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- أزرار الإجراءات الرئيسية -->
+                <div class="flex flex-col gap-2.5">
+                    <input type="file" id="imageInput" accept="image/*" class="hidden">
+                    
+                    <!-- زر رفع الصورة الأخضر البارز -->
+                    <button id="uploadBtn" class="btn-primary-glow w-full py-3.5 px-4 rounded-xl font-extrabold text-base flex items-center justify-center gap-2.5 transition cursor-pointer">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                        <span data-i18n="uploadBtn">اختيار صورة من الجهاز</span>
+                    </button>
+
+                    <!-- شبكة الأزرار الثانوية -->
+                    <div class="grid grid-cols-2 gap-2">
+                        <button id="downloadBtn" class="bg-[#162a20] hover:bg-[#1e382b] border border-[#2a4d3c] text-emerald-300 font-bold text-xs sm:text-sm py-2.5 px-3 rounded-xl flex items-center justify-center gap-2 transition cursor-pointer">
+                            <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                            <span data-i18n="downloadBtn">تحميل النتيجة PNG</span>
+                        </button>
+
+                        <button id="compareBtn" class="bg-[#131f19] hover:bg-[#1a2b23] border border-[#23382e] text-emerald-100 font-bold text-xs sm:text-sm py-2.5 px-3 rounded-xl flex items-center justify-center gap-2 transition cursor-pointer">
+                            <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                            <span data-i18n="compareBtn">معاينة الأصل</span>
+                        </button>
+
+                        <button id="reseedBtn" class="bg-[#131f19] hover:bg-[#1a2b23] border border-[#23382e] text-emerald-100 font-bold text-xs sm:text-sm py-2.5 px-3 rounded-xl flex items-center justify-center gap-2 transition cursor-pointer">
+                            <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                            <span data-i18n="reseedBtn">توزيع عشوائي جديد</span>
+                        </button>
+
+                        <button id="resetBtn" class="bg-[#231517] hover:bg-[#311c1f] border border-[#47262b] text-rose-300 font-bold text-xs sm:text-sm py-2.5 px-3 rounded-xl flex items-center justify-center gap-2 transition cursor-pointer">
+                            <svg class="w-4 h-4 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"></path></svg>
+                            <span data-i18n="resetBtn">إعادة الضبط</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- بطاقة اختيار الألوان (أي لون حبر + لون الورق) -->
+                <div class="emerald-card rounded-2xl p-4 flex flex-col gap-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-emerald-300" data-i18n="inkColorTitle">لون الحبر والرذاذ (اختر أي لون)</span>
+                        <span id="inkHexLabel" class="text-xs font-mono text-emerald-200/80 bg-[#0c1310] px-2 py-0.5 rounded border border-[#1e3027]" dir="ltr">#0B2B8C</span>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <!-- ألوان سريعة -->
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <button class="color-swatch w-7 h-7 rounded-lg border-2 border-white/80 shadow cursor-pointer transition hover:scale-110" style="background:#0b2b8c;" data-color="#0b2b8c" title="Cobalt Blue"></button>
+                            <button class="color-swatch w-7 h-7 rounded-lg border border-white/20 shadow cursor-pointer transition hover:scale-110" style="background:#111827;" data-color="#111827" title="Charcoal Ink"></button>
+                            <button class="color-swatch w-7 h-7 rounded-lg border border-white/20 shadow cursor-pointer transition hover:scale-110" style="background:#881337;" data-color="#881337" title="Crimson Rose"></button>
+                            <button class="color-swatch w-7 h-7 rounded-lg border border-white/20 shadow cursor-pointer transition hover:scale-110" style="background:#065f46;" data-color="#065f46" title="Emerald Ink"></button>
+                            <button class="color-swatch w-7 h-7 rounded-lg border border-white/20 shadow cursor-pointer transition hover:scale-110" style="background:#581c87;" data-color="#581c87" title="Royal Violet"></button>
+                            <button class="color-swatch w-7 h-7 rounded-lg border border-white/20 shadow cursor-pointer transition hover:scale-110" style="background:#78350f;" data-color="#78350f" title="Sepia Umber"></button>
+                        </div>
+                        <!-- منتقي ألوان حر -->
+                        <div class="flex items-center gap-2 bg-[#0d1511] px-2.5 py-1 rounded-xl border border-[#1f3329]">
+                            <span class="text-[11px] text-emerald-200/70" data-i18n="customColor">مخصص</span>
+                            <input type="color" id="inkColorPicker" value="#0b2b8c">
+                        </div>
+                    </div>
+
+                    <!-- لون خلفية الورق -->
+                    <div class="pt-2 border-t border-[#1b2d24] flex items-center justify-between gap-2">
+                        <span class="text-xs font-semibold text-emerald-100/80" data-i18n="paperColorTitle">لون الورق الخلفي</span>
+                        <div class="flex items-center gap-1.5">
+                            <button class="paper-swatch px-2 py-1 text-[10px] font-bold rounded-md border border-emerald-400 bg-[#f6f4ee] text-stone-800 cursor-pointer" data-paper="#f6f4ee" data-i18n="paperCream">ورق كريمي</button>
+                            <button class="paper-swatch px-2 py-1 text-[10px] font-bold rounded-md border border-[#263e32] bg-white text-stone-900 cursor-pointer" data-paper="#ffffff" data-i18n="paperPure">أبيض ناصع</button>
+                            <input type="color" id="paperColorPicker" value="#f6f4ee" class="!w-7 !h-7">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- بطاقة منزلقات الضبط الدقيق للتأثير -->
+                <div class="emerald-card rounded-2xl p-4 flex flex-col gap-3.5">
+                    <!-- 1. كثافة التنقيط -->
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="font-semibold text-emerald-100/90" data-i18n="densityLabel">كثافة النقاط والحبر</span>
+                            <span id="densityVal" class="font-mono text-emerald-400 font-bold">78%</span>
+                        </div>
+                        <input type="range" id="densitySlider" min="20" max="100" value="78">
+                    </div>
+
+                    <!-- 2. تشتت الحواف والضبابية -->
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="font-semibold text-emerald-100/90" data-i18n="diffusionLabel">تلاشي الحواف والضبابية (Mist)</span>
+                            <span id="diffusionVal" class="font-mono text-emerald-400 font-bold">62%</span>
+                        </div>
+                        <input type="range" id="diffusionSlider" min="0" max="100" value="62">
+                    </div>
+
+                    <!-- 3. رذاذ السماء العلوي -->
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="font-semibold text-emerald-100/90" data-i18n="skySprayLabel">كثافة رذاذ السماء العلوي</span>
+                            <span id="skySprayVal" class="font-mono text-emerald-400 font-bold">55%</span>
+                        </div>
+                        <input type="range" id="skySpraySlider" min="0" max="100" value="55">
+                    </div>
+
+                    <!-- 4. حجم الحبيبات -->
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="font-semibold text-emerald-100/90" data-i18n="grainSizeLabel">حجم حبيبات الرذاذ</span>
+                            <span id="grainSizeVal" class="font-mono text-emerald-400 font-bold">1.4x</span>
+                        </div>
+                        <input type="range" id="grainSizeSlider" min="6" max="28" value="14">
+                    </div>
+
+                    <!-- 5. التباين والظلال -->
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="font-semibold text-emerald-100/90" data-i18n="contrastLabel">حدة الظلال والتباين</span>
+                            <span id="contrastVal" class="font-mono text-emerald-400 font-bold">58%</span>
+                        </div>
+                        <input type="range" id="contrastSlider" min="15" max="95" value="58">
+                    </div>
+
+                    <!-- 6. ملمس الورق الرملي -->
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="font-semibold text-emerald-100/90" data-i18n="paperTexLabel">ملمس الورق المحبب</span>
+                            <span id="paperTexVal" class="font-mono text-emerald-400 font-bold">40%</span>
+                        </div>
+                        <input type="range" id="paperTexSlider" min="0" max="100" value="40">
+                    </div>
+                </div>
+
+                <!-- بطاقة الدعم والتبرع عبر PayPal -->
+                <div class="rounded-2xl p-4 bg-gradient-to-br from-[#0e1e2b] to-[#11221b] border border-sky-500/30 flex flex-col gap-2.5">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <span class="w-8 h-8 rounded-lg bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-sky-400">
+                                <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M7.076 21.337H2.47a.641.641 0 0 1-.633-.74L4.944 3.72a.77.77 0 0 1 .757-.645h6.568c2.174 0 3.797.532 4.696 1.538.842.943 1.132 2.226.863 3.816-.024.142-.054.287-.089.435-.622 2.662-2.368 4.248-5.19 4.714-.465.077-.968.116-1.498.116H8.95a.77.77 0 0 0-.758.645l-.91 5.768a.641.641 0 0 1-.633.54h-.573v.69z"/></svg>
+                            </span>
+                            <div>
+                                <div class="text-xs font-extrabold text-sky-200" data-i18n="donateCardTitle">ادعم استمرار وتطوير البرنامج</div>
+                                <div class="text-[11px] text-sky-300/70 font-mono" dir="ltr">khaledalademey@gmail.com</div>
+                            </div>
+                        </div>
+                        <button id="copyPaypalEmailBtn" class="text-[11px] bg-sky-950/80 hover:bg-sky-900 border border-sky-500/30 text-sky-200 px-2.5 py-1 rounded-lg font-bold transition cursor-pointer" data-i18n="copyEmailBtn">
+                            نسخ البريد
+                        </button>
+                    </div>
+                    <button id="sidebarDonateBtn" class="w-full py-2.5 px-3 rounded-xl bg-[#0070ba] hover:bg-[#005ea6] text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg transition cursor-pointer">
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+                        <span data-i18n="donateActionBtn">تبرع عبر PayPal لدعم المطور</span>
+                    </button>
+                </div>
+
+            </aside>
+
+            <!-- العمود الأيسر في RTL (منطقة المعاينة الكبرى + التفاصيل - 8 أعمدة من 12) -->
+            <section class="lg:col-span-8 flex flex-col gap-4 order-1 lg:order-2">
+                
+                <!-- نافذة المعاينة الحية (Hero Preview Stage) -->
+                <div id="dropZone" class="emerald-card rounded-2xl p-2.5 sm:p-3.5 relative group">
+                    <div id="previewStageContainer" class="canvas-checker preview-stage-box rounded-xl overflow-hidden relative flex items-center justify-center min-h-[340px] sm:min-h-[470px] max-h-[600px] border border-[#1d3027]">
+                        
+                        <!-- الكانفاس الرئيسي للنتيجة -->
+                        <canvas id="outputCanvas" class="max-w-full max-h-[580px] w-auto h-auto object-contain rounded-lg shadow-2xl transition-opacity duration-200"></canvas>
+                        
+                        <!-- كانفاس الصورة الأصلية للمقارنة -->
+                        <canvas id="originalCanvas" class="max-w-full max-h-[580px] w-auto h-auto object-contain rounded-lg shadow-2xl hidden"></canvas>
+
+                        <!-- شارة المقارنة عند الضغط على معاينة الأصل -->
+                        <div id="originalBadge" class="hidden absolute top-3 right-3 bg-black/80 backdrop-blur-md border border-emerald-500/40 text-emerald-300 text-xs font-bold px-3 py-1.5 rounded-full">
+                            <span data-i18n="viewingOriginal">عرض الصورة الأصلية</span>
+                        </div>
+
+                        <!-- مؤشر التحميل أثناء المعالجة -->
+                        <div id="processingOverlay" class="hidden absolute inset-0 bg-[#0a0f0c]/75 backdrop-blur-sm flex flex-col items-center justify-center gap-3 z-20">
+                            <div class="w-10 h-10 border-4 border-emerald-500/30 border-t-emerald-400 rounded-full animate-spin"></div>
+                            <span class="text-sm font-bold text-emerald-300" data-i18n="renderingText">جاري نثر جزيئات الحبر...</span>
+                        </div>
+
+                        <!-- تلميح السحب والإفلات -->
+                        <div class="absolute bottom-3 left-3 bg-[#0b120e]/85 backdrop-blur-md border border-[#233b2f] text-emerald-200/80 text-[11px] px-3 py-1.5 rounded-lg pointer-events-none flex items-center gap-1.5">
+                            <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
+                            <span data-i18n="dragHint">اسحب وأفلت أي صورة هنا للتحويل الفوري</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- بطاقة الوصف والقوالب الجاهزة (مطابقة للقسم السفلي في واجهة المرجع) -->
+                <div class="emerald-card rounded-2xl p-4 sm:p-5 flex flex-col gap-4">
+                    
+                    <!-- شارات المميزات + الشعار -->
+                    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#1c2e25] pb-3.5">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="text-xs font-bold bg-[#14241c] text-emerald-300 border border-[#244032] px-3 py-1 rounded-lg" data-i18n="badge1">
+                                تنقيط حبيبي واقعي (Pointillism)
+                            </span>
+                            <span class="text-xs font-bold bg-[#14241c] text-emerald-300 border border-[#244032] px-3 py-1 rounded-lg" data-i18n="badge2">
+                                يدعم جميع الألوان والخلفيات
+                            </span>
+                            <span class="text-xs font-bold bg-[#14241c] text-emerald-300 border border-[#244032] px-3 py-1 rounded-lg" data-i18n="badge3">
+                                تصدير عالي الدقة
+                            </span>
+                        </div>
+                        <div class="text-left" dir="ltr">
+                            <span class="text-lg sm:text-xl font-black tracking-wider text-white bg-[#0d1511] border border-[#253e31] px-3.5 py-1 rounded-xl inline-block">
+                                STIPPLE<span class="text-emerald-400">FX</span>
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- عنوان ووصف التأثير -->
+                    <div>
+                        <h3 class="text-base sm:text-lg font-extrabold text-emerald-400 mb-1" data-i18n="effectHeadline">
+                            تأثير رذاذ الحبر والتنقيط الفني على الورق المحبب — بأي لون تختاره
+                        </h3>
+                        <p class="text-xs sm:text-sm text-emerald-100/75 leading-relaxed" data-i18n="effectDescription">
+                            يحوّل هذا المحرك الصور الفوتوغرافية والمعمارية إلى لوحات فنية بأسلوب الرذاذ والتنقيط الكثيف (Spray-Paint Splatter & Stippling)، حيث تتشكل الظلال والتفاصيل من تجمّع آلاف النقاط الحبرية الدقيقة التي تتلاشى بنعومة نحو الفراغ الأبيض المحبب.
+                        </p>
+                    </div>
+
+                    <!-- شبكة القوالب اللونية السريعة (4 أزرار عريضة مطابقة للتصميم المرجعي) -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <button class="preset-btn bg-[#101a15] hover:bg-[#16261e] border border-[#22382d] hover:border-emerald-500/60 text-emerald-100 font-bold text-xs sm:text-sm py-3 px-4 rounded-xl flex items-center justify-between transition cursor-pointer" data-preset="cobalt">
+                            <span class="flex items-center gap-2.5">
+                                <span class="w-3.5 h-3.5 rounded-full bg-[#0b2b8c] ring-2 ring-white/30"></span>
+                                <span data-i18n="presetCobalt">الأزرق الكوبالتي الكلاسيكي</span>
+                            </span>
+                            <span class="text-[11px] text-emerald-400 font-mono">01</span>
+                        </button>
+
+                        <button class="preset-btn bg-[#101a15] hover:bg-[#16261e] border border-[#22382d] hover:border-emerald-500/60 text-emerald-100 font-bold text-xs sm:text-sm py-3 px-4 rounded-xl flex items-center justify-between transition cursor-pointer" data-preset="charcoal">
+                            <span class="flex items-center gap-2.5">
+                                <span class="w-3.5 h-3.5 rounded-full bg-[#18181b] ring-2 ring-white/30"></span>
+                                <span data-i18n="presetCharcoal">الحبر الفحمي الداكن والضباب الأبيض</span>
+                            </span>
+                            <span class="text-[11px] text-emerald-400 font-mono">02</span>
+                        </button>
+
+                        <button class="preset-btn bg-[#101a15] hover:bg-[#16261e] border border-[#22382d] hover:border-emerald-500/60 text-emerald-100 font-bold text-xs sm:text-sm py-3 px-4 rounded-xl flex items-center justify-between transition cursor-pointer" data-preset="crimson">
+                            <span class="flex items-center gap-2.5">
+                                <span class="w-3.5 h-3.5 rounded-full bg-[#881337] ring-2 ring-white/30"></span>
+                                <span data-i18n="presetCrimson">الرذاذ القرمزي العتيق على ورق دافئ</span>
+                            </span>
+                            <span class="text-[11px] text-emerald-400 font-mono">03</span>
+                        </button>
+
+                        <button class="preset-btn bg-[#101a15] hover:bg-[#16261e] border border-[#22382d] hover:border-emerald-500/60 text-emerald-100 font-bold text-xs sm:text-sm py-3 px-4 rounded-xl flex items-center justify-between transition cursor-pointer" data-preset="emerald">
+                            <span class="flex items-center gap-2.5">
+                                <span class="w-3.5 h-3.5 rounded-full bg-[#065f46] ring-2 ring-white/30"></span>
+                                <span data-i18n="presetEmerald">الزمردي العميق بتشتت سحابي ناعم</span>
+                            </span>
+                            <span class="text-[11px] text-emerald-400 font-mono">04</span>
+                        </button>
+                    </div>
+
+                    <!-- بطاقات الأمثلة الجاهزة السفلية (3 بطاقات كما في أسفل اللانشر) -->
+                    <div class="pt-1">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-bold text-emerald-400 flex items-center gap-1.5">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                                <span data-i18n="samplesHeader">نماذج معمارية مدمجة للتجربة الفورية — انقر لتطبيق التأثير</span>
+                            </span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                            <button class="sample-scene-btn bg-[#101914] hover:bg-[#16241d] border border-[#20342a] rounded-xl p-3 text-right transition cursor-pointer flex items-center justify-between" data-scene="fortress">
+                                <div>
+                                    <div class="text-xs font-bold text-white" data-i18n="scene1Title">قلعة تاريخية ونخيل</div>
+                                    <div class="text-[11px] text-emerald-300/70" data-i18n="scene1Sub">مشهد تراثي بتدرج سحابي</div>
+                                </div>
+                                <span class="w-2.5 h-2.5 rotate-45 bg-emerald-400 shrink-0"></span>
+                            </button>
+
+                            <button class="sample-scene-btn bg-[#101914] hover:bg-[#16241d] border border-[#20342a] rounded-xl p-3 text-right transition cursor-pointer flex items-center justify-between" data-scene="sanctuary">
+                                <div>
+                                    <div class="text-xs font-bold text-white" data-i18n="scene2Title">صرح مكعب وأروقة</div>
+                                    <div class="text-[11px] text-emerald-300/70" data-i18n="scene2Sub">تباين عميق ورذاذ علوي</div>
+                                </div>
+                                <span class="w-2.5 h-2.5 rotate-45 bg-emerald-400 shrink-0"></span>
+                            </button>
+
+                            <button class="sample-scene-btn bg-[#101914] hover:bg-[#16241d] border border-[#20342a] rounded-xl p-3 text-right transition cursor-pointer flex items-center justify-between" data-scene="minaret">
+                                <div>
+                                    <div class="text-xs font-bold text-white" data-i18n="scene3Title">قبة ومئذنة في الضباب</div>
+                                    <div class="text-[11px] text-emerald-300/70" data-i18n="scene3Sub">تلاشي ناعم في الفراغ الأبيض</div>
+                                </div>
+                                <span class="w-2.5 h-2.5 rotate-45 bg-emerald-400 shrink-0"></span>
+                            </button>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+        </main>
+
+        <!-- تذييل الصفحة مع حقوق المطور -->
+        <footer class="bg-[#0a100d] border-t border-[#192921] px-5 py-3 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-emerald-200/60">
+            <div class="flex items-center gap-2 flex-wrap justify-center sm:justify-start">
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                <span data-i18n="footerRights">جميع الحقوق محفوظة © 2026 — تطوير وبرمجة: <strong class="text-emerald-300">خالد صلاح الأديمي</strong></span>
+                <span class="text-emerald-500/40">|</span>
+                <button id="footerDonateLink" class="text-sky-400 hover:text-sky-300 font-bold underline cursor-pointer" data-i18n="footerDonateText">
+                    PayPal Donation (khaledalademey@gmail.com)
+                </button>
+            </div>
+            <div id="toastMessage" class="text-emerald-400 font-bold opacity-0 transition-opacity duration-300"></div>
+        </footer>
+    </div>
+
+    <!-- ==========================================
+         نافذة الاشتراك الشهري ($10) وتفعيل الباقة
+         ========================================== -->
+    <div id="subscriptionModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+        <div class="launcher-window w-full max-w-lg rounded-2xl border border-emerald-500/40 p-5 sm:p-6 relative shadow-2xl">
+            <button id="closeSubModalBtn" class="absolute top-4 left-4 text-emerald-200/60 hover:text-white bg-[#131f19] border border-[#243b30] w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer">
+                ✕
+            </button>
+
+            <div class="flex items-center gap-2 mb-2">
+                <span class="text-xs font-extrabold bg-amber-500/20 text-amber-300 border border-amber-400/40 px-3 py-0.5 rounded-full" data-i18n="subBadge">
+                    عضوية المحترفين • PRO
+                </span>
+                <span id="modalQuotaBadge" class="text-xs font-mono text-emerald-300 bg-[#0d1612] px-2.5 py-0.5 rounded border border-[#1f3329]">
+                    0 / 50 متبقية
+                </span>
+            </div>
+
+            <h2 class="text-xl sm:text-2xl font-extrabold text-white mb-1" data-i18n="subModalTitle">
+                الاشتراك الشهري غير المحدود — $10 فقط
+            </h2>
+            <p class="text-xs sm:text-sm text-emerald-100/75 leading-relaxed mb-4" data-i18n="subModalDesc">
+                استمتعت بـ 50 تجربة مجانية هذا الأسبوع! اشترك الآن بمبلغ رمزي 10 دولار شهرياً للحصول على عدد غير محدود من التحويلات والتنزيلات عالية الدقة.
+            </p>
+
+            <!-- تفاصيل الباقة -->
+            <div class="bg-[#0d1612] border border-[#1f3429] rounded-xl p-4 mb-4 flex flex-col gap-2.5">
+                <div class="flex items-center justify-between border-b border-[#1a2b22] pb-2.5">
+                    <span class="text-xs font-bold text-emerald-200" data-i18n="subPlanLabel">باقة الاستوديو الاحترافية (30 يوماً)</span>
+                    <span class="text-2xl font-black text-emerald-400" dir="ltr">$10.00 <span class="text-xs font-normal text-emerald-200/60">/ month</span></span>
+                </div>
+                <ul class="text-xs text-emerald-100/85 space-y-1.5">
+                    <li class="flex items-center gap-2"><span class="text-emerald-400 font-bold">✓</span> <span data-i18n="subFeat1">تحويل وتوليد غير محدود للصور يومياً وأسبوعياً</span></li>
+                    <li class="flex items-center gap-2"><span class="text-emerald-400 font-bold">✓</span> <span data-i18n="subFeat2">تصدير مباشر بصيغة PNG عالية الدقة بدون قيود</span></li>
+                    <li class="flex items-center gap-2"><span class="text-emerald-400 font-bold">✓</span> <span data-i18n="subFeat3">دعم مباشر للمطور: خالد صلاح الأديمي</span></li>
+                </ul>
+            </div>
+
+            <!-- زر الدفع المباشر عبر PayPal -->
+            <a id="paypalSubscribeLink" href="https://www.paypal.com/cgi-bin/webscr?cmd=_xclick&business=khaledalademey@gmail.com&item_name=Stipple+Art+Studio+Pro+Monthly+Subscription&amount=10.00&currency_code=USD" target="_blank" rel="noopener noreferrer" class="w-full py-3.5 px-4 rounded-xl bg-[#0070ba] hover:bg-[#005ea6] text-white font-extrabold text-sm sm:text-base flex items-center justify-center gap-2.5 shadow-lg transition mb-3">
+                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M7.076 21.337H2.47a.641.641 0 0 1-.633-.74L4.944 3.72a.77.77 0 0 1 .757-.645h6.568c2.174 0 3.797.532 4.696 1.538.842.943 1.132 2.226.863 3.816-.024.142-.054.287-.089.435-.622 2.662-2.368 4.248-5.19 4.714-.465.077-.968.116-1.498.116H8.95a.77.77 0 0 0-.758.645l-.91 5.768a.641.641 0 0 1-.633.54h-.573v.69z"/></svg>
+                <span data-i18n="payWithPaypalBtn">الدفع الآن ($10.00) عبر PayPal</span>
+            </a>
+
+            <!-- خطوة تأكيد الدفع وتفعيل الاشتراك -->
+            <div class="bg-[#111c17] border border-[#21382d] rounded-xl p-3 flex flex-col gap-2">
+                <label class="text-[11px] font-bold text-emerald-300" data-i18n="activateLabel">
+                    بعد إتمام الدفع على PayPal، أدخل رقم العملية (Transaction ID) أو اضغط تفعيل:
+                </label>
+                <div class="flex gap-2">
+                    <input type="text" id="txIdInput" placeholder="e.g. 8AB12345CD678901E" class="flex-1 bg-[#0a100d] border border-[#243c30] rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-400" dir="ltr">
+                    <button id="activateProBtn" class="btn-primary-glow px-4 py-2 rounded-lg font-extrabold text-xs cursor-pointer shrink-0" data-i18n="activateBtn">
+                        تفعيل الاشتراك
+                    </button>
+                </div>
+            </div>
+
+            <!-- شريط أدوات المطور للمعاينة والاختبار -->
+            <div class="mt-3 pt-3 border-t border-[#1c2e25] flex flex-wrap items-center justify-between gap-2 text-[11px] text-emerald-200/60">
+                <span data-i18n="devTestLabel">أدوات المعاينة (للمطور):</span>
+                <div class="flex items-center gap-2">
+                    <button id="simZeroQuotaBtn" class="bg-[#1a221e] hover:bg-[#25302b] border border-[#2d3d35] px-2.5 py-1 rounded text-amber-300 cursor-pointer" data-i18n="simZeroBtn">
+                        محاكاة انتهاء الـ 50 تجربة
+                    </button>
+                    <button id="resetQuotaTestBtn" class="bg-[#1a221e] hover:bg-[#25302b] border border-[#2d3d35] px-2.5 py-1 rounded text-emerald-300 cursor-pointer" data-i18n="reset50Btn">
+                        إعادة 50 تجربة مجانية
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         نافذة التبرعات عبر PayPal (Donation Modal)
+         ========================================== -->
+    <div id="donationModal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+        <div class="launcher-window w-full max-w-md rounded-2xl border border-sky-500/40 p-5 sm:p-6 relative shadow-2xl">
+            <button id="closeDonateModalBtn" class="absolute top-4 left-4 text-sky-200/60 hover:text-white bg-[#111e29] border border-sky-500/30 w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer">
+                ✕
+            </button>
+
+            <div class="w-12 h-12 rounded-2xl bg-sky-500/15 border border-sky-400/30 flex items-center justify-center text-sky-400 mb-3">
+                <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+            </div>
+
+            <h2 class="text-xl font-extrabold text-white mb-1" data-i18n="donateModalTitle">
+                ادعم المطور خالد صلاح الأديمي
+            </h2>
+            <p class="text-xs sm:text-sm text-sky-100/75 leading-relaxed mb-4" data-i18n="donateModalDesc">
+                مساهمتك الرمزية عبر PayPal تساعد في تطوير المزيد من الأدوات الفنية المجانية وتحديث محرك رذاذ الحبر باستمرار.
+            </p>
+
+            <!-- اختيار مبلغ التبرع -->
+            <div class="grid grid-cols-4 gap-2 mb-3" dir="ltr">
+                <button class="donate-amt-btn bg-[#102232] hover:bg-[#163147] border border-sky-500/30 text-sky-200 font-extrabold py-2.5 rounded-xl text-sm cursor-pointer transition" data-amt="3">$3</button>
+                <button class="donate-amt-btn bg-[#0070ba] border border-sky-300 text-white font-extrabold py-2.5 rounded-xl text-sm cursor-pointer transition" data-amt="5">$5</button>
+                <button class="donate-amt-btn bg-[#102232] hover:bg-[#163147] border border-sky-500/30 text-sky-200 font-extrabold py-2.5 rounded-xl text-sm cursor-pointer transition" data-amt="10">$10</button>
+                <button class="donate-amt-btn bg-[#102232] hover:bg-[#163147] border border-sky-500/30 text-sky-200 font-extrabold py-2.5 rounded-xl text-sm cursor-pointer transition" data-amt="25">$25</button>
+            </div>
+
+            <div class="flex items-center gap-2 mb-4 bg-[#0b151e] border border-sky-500/25 rounded-xl px-3 py-2">
+                <span class="text-xs text-sky-300 font-bold" data-i18n="customAmtLabel">مبلغ مخصص (USD):</span>
+                <input type="number" id="customDonateInput" value="5" min="1" step="1" class="w-24 bg-transparent text-white font-mono font-extrabold text-sm focus:outline-none text-center" dir="ltr">
+            </div>
+
+            <a id="paypalDonateFinalLink" href="https://www.paypal.com/donate/?business=khaledalademey@gmail.com&currency_code=USD&amount=5&item_name=Support+Khaled+Salah+Al-Adimi+-+Stipple+Art+Studio" target="_blank" rel="noopener noreferrer" class="w-full py-3.5 px-4 rounded-xl bg-[#0070ba] hover:bg-[#005ea6] text-white font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 shadow-lg transition">
+                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M7.076 21.337H2.47a.641.641 0 0 1-.633-.74L4.944 3.72a.77.77 0 0 1 .757-.645h6.568c2.174 0 3.797.532 4.696 1.538.842.943 1.132 2.226.863 3.816-.024.142-.054.287-.089.435-.622 2.662-2.368 4.248-5.19 4.714-.465.077-.968.116-1.498.116H8.95a.77.77 0 0 0-.758.645l-.91 5.768a.641.641 0 0 1-.633.54h-.573v.69z"/></svg>
+                <span id="donateFinalBtnText">تبرع الآن بـ $5 عبر PayPal</span>
+            </a>
+
+            <div class="mt-3 text-center text-[11px] text-sky-200/60 font-mono" dir="ltr">
+                PayPal Account: khaledalademey@gmail.com
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. قاموس الترجمة (العربية والإنجليزية)
+        // ==========================================
+        const i18n = {
+            ar: {
+                windowTitle: "رذاذ الحبر — محرك التنقيط الفني | خالد صلاح الأديمي",
+                devBadge: "تطوير: خالد صلاح الأديمي",
+                proNavBtn: "PRO • $10/شهر",
+                donateNavBtn: "ادعمنا PayPal",
+                freeTierPill: "الباقة المجانية",
+                proTierPill: "مشترك PRO",
+                quotaCardTitle: "رصيد التجارب الأسبوعي",
+                upgradeNowSmall: "اشتراك غير محدود ($10/شهر)",
+                donateCardTitle: "ادعم استمرار وتطوير البرنامج",
+                copyEmailBtn: "نسخ البريد",
+                donateActionBtn: "تبرع عبر PayPal لدعم المطور",
+                footerDonateText: "تبرع عبر PayPal (khaledalademey@gmail.com)",
+                subBadge: "عضوية المحترفين • PRO",
+                subModalTitle: "الاشتراك الشهري غير المحدود — $10 فقط",
+                subModalDesc: "احصل على 50 تجربة مجانية كل أسبوع، أو اشترك الآن بمبلغ رمزي 10 دولار شهرياً للحصول على عدد غير محدود من التحويلات والتنزيلات عالية الدقة.",
+                subPlanLabel: "باقة الاستوديو الاحترافية (30 يوماً)",
+                subFeat1: "تحويل وتوليد غير محدود للصور يومياً وأسبوعياً",
+                subFeat2: "تصدير مباشر بصيغة PNG عالية الدقة بدون قيود",
+                subFeat3: "دعم مباشر للمطور: خالد صلاح الأديمي",
+                payWithPaypalBtn: "الدفع الآن ($10.00) عبر PayPal",
+                activateLabel: "بعد إتمام الدفع على PayPal، أدخل رقم العملية (Transaction ID) أو اضغط تفعيل:",
+                activateBtn: "تفعيل الاشتراك",
+                devTestLabel: "أدوات المعاينة (للمطور):",
+                simZeroBtn: "محاكاة انتهاء الـ 50 تجربة",
+                reset50Btn: "إعادة 50 تجربة مجانية",
+                donateModalTitle: "ادعم المطور خالد صلاح الأديمي",
+                donateModalDesc: "مساهمتك الرمزية عبر PayPal تساعد في تطوير المزيد من الأدوات الفنية المجانية وتحديث محرك رذاذ الحبر باستمرار.",
+                customAmtLabel: "مبلغ مخصص (USD):",
+                engineTag: "نواة الرذاذ الحبيبي v2.5",
+                appName: "رذاذ الحبر الفني",
+                creatorLine: 'تصميم وبرمجة: <span class="text-emerald-300 font-bold">خالد صلاح الأديمي</span>',
+                statusLabel: "حالة المعالجة والتنقيط",
+                statusReadyTitle: "جاهز — تم توليد اللوحة بنجاح",
+                statusReadyDesc: "اختر صورة من جهازك أو عدّل خصائص الرذاذ واللون بالأسفل.",
+                statusWorkingTitle: "جاري توليد تأثير الرذاذ...",
+                statusWorkingDesc: "يتم توزيع آلاف النقاط الحبرية على نسيج الورق.",
+                step1: "تحميل الصورة",
+                step2: "تحليل الظلال",
+                step3: "توليد الرذاذ",
+                step4: "جاهز للحفظ",
+                uploadBtn: "اختيار صورة من الجهاز",
+                downloadBtn: "تحميل النتيجة PNG",
+                compareBtn: "معاينة الأصل",
+                compareBtnActive: "العودة للتأثير",
+                reseedBtn: "توزيع عشوائي جديد",
+                resetBtn: "إعادة الضبط",
+                inkColorTitle: "لون الحبر والرذاذ (اختر أي لون)",
+                customColor: "مخصص",
+                paperColorTitle: "لون الورق الخلفي",
+                paperCream: "ورق كريمي",
+                paperPure: "أبيض ناصع",
+                densityLabel: "كثافة النقاط والحبر",
+                diffusionLabel: "تلاشي الحواف والضبابية (Mist)",
+                skySprayLabel: "كثافة رذاذ السماء العلوي",
+                grainSizeLabel: "حجم حبيبات الرذاذ",
+                contrastLabel: "حدة الظلال والتباين",
+                paperTexLabel: "ملمس الورق المحبب",
+                viewingOriginal: "عرض الصورة الأصلية للمقارنة",
+                renderingText: "جاري نثر جزيئات الحبر...",
+                dragHint: "اسحب وأفلت أي صورة هنا للتحويل الفوري",
+                badge1: "تنقيط حبيبي واقعي (Pointillism)",
+                badge2: "يدعم جميع الألوان والخلفيات",
+                badge3: "تصدير عالي الدقة",
+                effectHeadline: "تأثير رذاذ الحبر والتنقيط الفني على الورق المحبب — بأي لون تختاره",
+                effectDescription: "يحوّل هذا المحرك الصور الفوتوغرافية والمعمارية إلى لوحات فنية بأسلوب الرذاذ والتنقيط الكثيف (Spray-Paint Splatter & Stippling)، حيث تتشكل الظلال والتفاصيل من تجمّع آلاف النقاط الحبرية الدقيقة التي تتلاشى بنعومة نحو الفراغ الأبيض المحبب.",
+                presetCobalt: "الأزرق الكوبالتي الكلاسيكي",
+                presetCharcoal: "الحبر الفحمي الداكن والضباب الأبيض",
+                presetCrimson: "الرذاذ القرمزي العتيق على ورق دافئ",
+                presetEmerald: "الزمردي العميق بتشتت سحابي ناعم",
+                samplesHeader: "نماذج معمارية مدمجة للتجربة الفورية — انقر لتطبيق التأثير",
+                scene1Title: "قلعة تاريخية ونخيل",
+                scene1Sub: "مشهد تراثي بتدرج سحابي",
+                scene2Title: "صرح مكعب وأروقة",
+                scene2Sub: "تباين عميق ورذاذ علوي",
+                scene3Title: "قبة ومئذنة في الضباب",
+                scene3Sub: "تلاشي ناعم في الفراغ الأبيض",
+                footerRights: 'جميع الحقوق محفوظة © 2026 — تطوير وبرمجة: <strong class="text-emerald-300">خالد صلاح الأديمي</strong>',
+                toastEmailCopied: "تم نسخ بريد PayPal إلى الحافظة!",
+                toastDownloaded: "تم تحميل اللوحة الفنية بنجاح!",
+                toastProActivated: "تم تفعيل اشتراك PRO غير المحدود لمدة 30 يوماً!"
+            },
+            en: {
+                windowTitle: "Stipple Ink Studio — Spray-Paint Art Engine | Khaled Salah Al-Adimi",
+                devBadge: "Developed by: Khaled Salah Al-Adimi",
+                proNavBtn: "PRO • $10/mo",
+                donateNavBtn: "Donate PayPal",
+                freeTierPill: "Free Weekly Tier",
+                proTierPill: "PRO Unlimited",
+                quotaCardTitle: "Weekly Free Trials",
+                upgradeNowSmall: "Unlimited Pro ($10/mo)",
+                donateCardTitle: "Support Developer & Updates",
+                copyEmailBtn: "Copy Email",
+                donateActionBtn: "Donate via PayPal",
+                footerDonateText: "PayPal Donation (khaledalademey@gmail.com)",
+                subBadge: "PRO MEMBERSHIP",
+                subModalTitle: "Unlimited Monthly Subscription — Only $10",
+                subModalDesc: "Enjoy 50 free trials every week, or subscribe now for a symbolic $10/month to unlock unlimited image conversions and high-res exports.",
+                subPlanLabel: "Pro Studio Plan (30 Days)",
+                subFeat1: "Unlimited daily & weekly image stipple generations",
+                subFeat2: "Unlimited high-resolution PNG downloads",
+                subFeat3: "Direct support for developer Khaled Salah Al-Adimi",
+                payWithPaypalBtn: "Pay $10.00 Now via PayPal",
+                activateLabel: "After completing PayPal payment, enter Transaction ID or click Activate:",
+                activateBtn: "Activate Pro",
+                devTestLabel: "Owner Preview Tools:",
+                simZeroBtn: "Simulate 0 Trials Left",
+                reset50Btn: "Reset 50 Free Trials",
+                donateModalTitle: "Support Khaled Salah Al-Adimi",
+                donateModalDesc: "Your symbolic PayPal contribution helps keep this creative stipple studio maintained and continuously improved.",
+                customAmtLabel: "Custom Amount (USD):",
+                engineTag: "Grainy Stipple Core v2.5",
+                appName: "Stipple Ink Studio",
+                creatorLine: 'Created & Developed by: <span class="text-emerald-300 font-bold">Khaled Salah Al-Adimi</span>',
+                statusLabel: "Stippling & Render Status",
+                statusReadyTitle: "Ready — Artwork Generated Successfully",
+                statusReadyDesc: "Upload any image or customize ink color and spray sliders below.",
+                statusWorkingTitle: "Generating Stipple Splatter...",
+                statusWorkingDesc: "Distributing thousands of grainy ink droplets onto textured paper.",
+                step1: "Image Load",
+                step2: "Tone Analysis",
+                step3: "Stipple Render",
+                step4: "Export Ready",
+                uploadBtn: "Select Image from Device",
+                downloadBtn: "Download PNG",
+                compareBtn: "Compare Original",
+                compareBtnActive: "Back to Artwork",
+                reseedBtn: "Reseed Splatter",
+                resetBtn: "Reset Settings",
+                inkColorTitle: "Ink & Splatter Color (Pick Any Color)",
+                customColor: "Custom",
+                paperColorTitle: "Paper Background",
+                paperCream: "Warm Cream",
+                paperPure: "Pure White",
+                densityLabel: "Particle & Ink Density",
+                diffusionLabel: "Edge Diffusion & Mist Fade",
+                skySprayLabel: "Atmospheric Top Sky Spray",
+                grainSizeLabel: "Splatter Grain Size",
+                contrastLabel: "Silhouette Contrast",
+                paperTexLabel: "Sandy Paper Texture",
+                viewingOriginal: "Viewing Original Source Image",
+                renderingText: "Spraying grainy ink droplets...",
+                dragHint: "Drag & drop any image here for instant conversion",
+                badge1: "Authentic Grainy Pointillism",
+                badge2: "Unlimited Custom Ink Colors",
+                badge3: "High-Res Local Export",
+                effectHeadline: "Spray-Paint Stippling & Ink Splatter on Textured Paper — In Any Color",
+                effectDescription: "Transforms photos and architecture into minimalist, ethereal grainy artworks using heavy spray-paint stippling, where forms emerge from dense colored ink particles dissolving softly into a textured white negative space.",
+                presetCobalt: "Classic Cobalt Ink",
+                presetCharcoal: "Deep Charcoal Ink & White Void Mist",
+                presetCrimson: "Vintage Crimson Splatter on Warm Paper",
+                presetEmerald: "Deep Emerald with Soft Cloud Diffusion",
+                samplesHeader: "Built-in Architectural Scenes — Click to Render Live",
+                scene1Title: "Historic Citadel & Palms",
+                scene1Sub: "Heritage silhouette with corner spray",
+                scene2Title: "Cubic Sanctuary & Arches",
+                scene2Sub: "Deep contrast & upper sky mist",
+                scene3Title: "Dome & Minaret in Mist",
+                scene3Sub: "Soft fade into white negative space",
+                footerRights: 'All Rights Reserved © 2026 — Developed by: <strong class="text-emerald-300">Khaled Salah Al-Adimi</strong>',
+                toastEmailCopied: "PayPal email copied to clipboard!",
+                toastDownloaded: "Artwork downloaded successfully!",
+                toastProActivated: "PRO Unlimited subscription activated for 30 days!"
+            }
+        };
+
+        // ==========================================
+        // 1B. نظام الحصة الأسبوعية (50 تجربة) والاشتراك ($10)
+        //     مع تخزين مزدوج لمنع التصفير عند تحديث الصفحة
+        // ==========================================
+        const PAYPAL_EMAIL = "khaledalademey@gmail.com";
+        const WEEKLY_FREE_LIMIT = 50;
+        const WEEK_MS = 604800000; // 7 أيام كاملة بالملي ثانية
+        const MONTH_MS = 30 * 24 * 60 * 60 * 1000;
+        const STORAGE_KEY = "stipple_studio_quota_v1";
+        const WIN_NAME_PREFIX = "STIPPLE_QUOTA_STATE::";
+
+        function readCookieState() {
+            try {
+                const match = document.cookie.match(new RegExp('(?:^|; )' + STORAGE_KEY + '=([^;]*)'));
+                if (match && match[1]) {
+                    return JSON.parse(decodeURIComponent(match[1]));
+                }
+            } catch (e) {}
+            return null;
+        }
+
+        function writeCookieState(data) {
+            try {
+                const expires = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toUTCString();
+                document.cookie = `${STORAGE_KEY}=${encodeURIComponent(JSON.stringify(data))}; expires=${expires}; path=/; SameSite=Lax`;
+            } catch (e) {}
+        }
+
+        function readWindowNameState() {
+            try {
+                if (typeof window.name === "string" && window.name.startsWith(WIN_NAME_PREFIX)) {
+                    return JSON.parse(window.name.slice(WIN_NAME_PREFIX.length));
+                }
+            } catch (e) {}
+            return null;
+        }
+
+        function writeWindowNameState(data) {
+            try {
+                window.name = WIN_NAME_PREFIX + JSON.stringify(data);
+            } catch (e) {}
+        }
+
+        function loadBillingState() {
+            const now = Date.now();
+            let lsData = null;
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) lsData = JSON.parse(raw);
+            } catch (e) {}
+
+            const ckData = readCookieState();
+            const wnData = readWindowNameState();
+
+            // اختيار النسخة الأحدث والأكثر استهلاكاً بين وسائل التخزين الثلاث لمنع أي تصفير غير مقصود
+            const candidates = [lsData, ckData, wnData].filter(
+                d => d && typeof d === "object" && typeof d.weekStart === "number" && !isNaN(d.weekStart)
+            );
+
+            let data = null;
+            if (candidates.length > 0) {
+                candidates.sort((a, b) => (Number(b.used) || 0) - (Number(a.used) || 0));
+                data = {
+                    weekStart: Number(candidates[0].weekStart),
+                    used: Math.max(0, Number(candidates[0].used) || 0),
+                    isPro: Boolean(candidates[0].isPro),
+                    proExpiry: Number(candidates[0].proExpiry) || 0,
+                    txId: candidates[0].txId || ""
+                };
+            } else {
+                data = {
+                    weekStart: now,
+                    used: 0,
+                    isPro: false,
+                    proExpiry: 0,
+                    txId: ""
+                };
+            }
+
+            // تجديد الحصة تلقائياً فقط عند مرور 7 أيام كاملة (604800000 ms)
+            if (now - data.weekStart >= WEEK_MS) {
+                data.weekStart = now;
+                data.used = 0;
+            }
+
+            // التحقق من صلاحية الاشتراك الشهري
+            if (data.isPro && data.proExpiry && now > data.proExpiry) {
+                data.isPro = false;
+                data.proExpiry = 0;
+            }
+
+            saveBillingState(data);
+            return data;
+        }
+
+        function saveBillingState(data) {
+            const payload = {
+                weekStart: data.weekStart,
+                used: data.used,
+                isPro: data.isPro,
+                proExpiry: data.proExpiry,
+                txId: data.txId || ""
+            };
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+            } catch (e) {}
+            writeCookieState(payload);
+            writeWindowNameState(payload);
+        }
+
+        let billingState = loadBillingState();
+
+        function getRemainingTrials() {
+            if (billingState.isPro) return Infinity;
+            return Math.max(0, WEEKLY_FREE_LIMIT - billingState.used);
+        }
+
+        function consumeTrialOrPromptUpgrade() {
+            billingState = loadBillingState();
+            if (billingState.isPro) return true;
+
+            if (billingState.used >= WEEKLY_FREE_LIMIT) {
+                openSubscriptionModal();
+                return false;
+            }
+
+            billingState.used += 1;
+            saveBillingState(billingState);
+            updateBillingUI();
+            return true;
+        }
+
+        function updateBillingUI() {
+            const remaining = getRemainingTrials();
+            const isPro = billingState.isPro;
+            const daysLeft = Math.max(1, Math.ceil((billingState.weekStart + WEEK_MS - Date.now()) / (24 * 60 * 60 * 1000)));
+
+            const headerQuotaText = document.getElementById('headerQuotaText');
+            const sidebarQuotaCount = document.getElementById('sidebarQuotaCount');
+            const quotaProgressBar = document.getElementById('quotaProgressBar');
+            const quotaResetInfo = document.getElementById('quotaResetInfo');
+            const planStatusPill = document.getElementById('planStatusPill');
+            const modalQuotaBadge = document.getElementById('modalQuotaBadge');
+            const quotaHeaderDot = document.getElementById('quotaHeaderDot');
+
+            if (isPro) {
+                const proDays = Math.max(1, Math.ceil((billingState.proExpiry - Date.now()) / (24 * 60 * 60 * 1000)));
+                headerQuotaText.textContent = currentLang === 'ar' ? `PRO غير محدود (${proDays} يوم)` : `PRO Unlimited (${proDays}d left)`;
+                sidebarQuotaCount.textContent = "∞ PRO";
+                quotaProgressBar.style.width = "100%";
+                quotaResetInfo.textContent = currentLang === 'ar' ? `اشتراك نشط — متبقي ${proDays} يوماً` : `Active Pro — ${proDays} days remaining`;
+                planStatusPill.textContent = i18n[currentLang].proTierPill;
+                planStatusPill.className = "text-[11px] font-extrabold text-amber-300 bg-amber-500/15 px-2 py-0.5 rounded-md border border-amber-400/40";
+                modalQuotaBadge.textContent = "PRO ∞";
+                quotaHeaderDot.className = "w-2 h-2 rounded-full bg-amber-400";
+            } else {
+                headerQuotaText.textContent = currentLang === 'ar'
+                    ? `${remaining} / ${WEEKLY_FREE_LIMIT} تجربة مجانية`
+                    : `${remaining} / ${WEEKLY_FREE_LIMIT} Free Trials`;
+                sidebarQuotaCount.textContent = `${remaining} / ${WEEKLY_FREE_LIMIT}`;
+                const pct = Math.round((remaining / WEEKLY_FREE_LIMIT) * 100);
+                quotaProgressBar.style.width = `${pct}%`;
+                quotaResetInfo.textContent = currentLang === 'ar'
+                    ? `يتجدد تلقائياً خلال ${daysLeft} أيام`
+                    : `Auto-resets in ${daysLeft} days`;
+                planStatusPill.textContent = i18n[currentLang].freeTierPill;
+                planStatusPill.className = "text-[11px] font-bold text-emerald-300 bg-[#0d1612] px-2 py-0.5 rounded-md border border-[#1a2b23]";
+                modalQuotaBadge.textContent = currentLang === 'ar'
+                    ? `${remaining} / ${WEEKLY_FREE_LIMIT} متبقية`
+                    : `${remaining} / ${WEEKLY_FREE_LIMIT} left`;
+
+                if (remaining === 0) {
+                    quotaHeaderDot.className = "w-2 h-2 rounded-full bg-rose-500";
+                    quotaProgressBar.className = "h-full bg-rose-500 transition-all duration-300";
+                } else {
+                    quotaHeaderDot.className = "w-2 h-2 rounded-full bg-emerald-400";
+                    quotaProgressBar.className = "h-full bg-gradient-to-r from-emerald-500 to-emerald-300 transition-all duration-300";
+                }
+            }
+        }
+
+        function openSubscriptionModal() {
+            updateBillingUI();
+            document.getElementById('subscriptionModal').classList.remove('hidden');
+        }
+
+        function closeSubscriptionModal() {
+            document.getElementById('subscriptionModal').classList.add('hidden');
+        }
+
+        function openDonationModal() {
+            document.getElementById('donationModal').classList.remove('hidden');
+        }
+
+        function closeDonationModal() {
+            document.getElementById('donationModal').classList.add('hidden');
+        }
+
+        function updateDonationAmount(amt) {
+            const cleanAmt = Math.max(1, parseFloat(amt) || 5);
+            document.getElementById('customDonateInput').value = cleanAmt;
+            const url = `https://www.paypal.com/donate/?business=${encodeURIComponent(PAYPAL_EMAIL)}&currency_code=USD&amount=${cleanAmt}&item_name=Support+Khaled+Salah+Al-Adimi+-+Stipple+Art+Studio`;
+            document.getElementById('paypalDonateFinalLink').href = url;
+            document.getElementById('donateFinalBtnText').textContent = currentLang === 'ar'
+                ? `تبرع الآن بـ $${cleanAmt} عبر PayPal`
+                : `Donate $${cleanAmt} Now via PayPal`;
+
+            document.querySelectorAll('.donate-amt-btn').forEach(b => {
+                if (parseFloat(b.dataset.amt) === cleanAmt) {
+                    b.className = "donate-amt-btn bg-[#0070ba] border border-sky-300 text-white font-extrabold py-2.5 rounded-xl text-sm cursor-pointer transition";
+                } else {
+                    b.className = "donate-amt-btn bg-[#102232] hover:bg-[#163147] border border-sky-500/30 text-sky-200 font-extrabold py-2.5 rounded-xl text-sm cursor-pointer transition";
+                }
+            });
+        }
+
+        // ==========================================
+        // 2. حالة التطبيق والإعدادات الافتراضية
+        // ==========================================
+        let currentLang = 'ar';
+        let isComparing = false;
+        let randomSeed = 4219;
+        let renderTimeout = null;
+
+        const state = {
+            inkColor: '#0b2b8c',
+            paperColor: '#f6f4ee',
+            density: 78,
+            diffusion: 62,
+            skySpray: 55,
+            grainSize: 1.4,
+            contrast: 58,
+            paperTexture: 40
+        };
+
+        // عناصر DOM
+        const outputCanvas = document.getElementById('outputCanvas');
+        const outCtx = outputCanvas.getContext('2d', { willReadFrequently: true });
+        const originalCanvas = document.getElementById('originalCanvas');
+        const origCtx = originalCanvas.getContext('2d', { willReadFrequently: true });
+
+        // مولد أرقام شبه عشوائية سريع وقابل لإعادة التوليد (Mulberry32)
+        function createPRNG(seed) {
+            return function() {
+                let t = seed += 0x6D2B79F5;
+                t = Math.imul(t ^ t >>> 15, t | 1);
+                t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+                return ((t ^ t >>> 14) >>> 0) / 4294967296;
+            };
+        }
+
+        function hexToRgb(hex) {
+            const clean = hex.replace('#', '');
+            const bigint = parseInt(clean, 16);
+            return {
+                r: (bigint >> 16) & 255,
+                g: (bigint >> 8) & 255,
+                b: bigint & 255
+            };
+        }
+
+        // ==========================================
+        // 3. توليد مشاهد افتراضية احترافية (مطابقة للصور المرفقة)
+        // ==========================================
+        function generateBuiltInScene(sceneType = 'fortress') {
+            const w = 1100;
+            const h = 730;
+            originalCanvas.width = w;
+            originalCanvas.height = h;
+            outputCanvas.width = w;
+            outputCanvas.height = h;
+            document.getElementById('resolutionBadge').textContent = `${w} × ${h} px`;
+
+            // خلفية بيضاء نظيفة
+            origCtx.fillStyle = '#ffffff';
+            origCtx.fillRect(0, 0, w, h);
+
+            if (sceneType === 'fortress') {
+                // رسم مشهد القلعة التاريخية والمسجد والنخيل (مطابق للصورة الثانية)
+                // تدرج ضبابي في الزاوية العلوية اليسرى
+                const skyGrad = origCtx.createRadialGradient(80, 60, 20, 180, 140, 480);
+                skyGrad.addColorStop(0, 'rgba(35, 35, 35, 0.78)');
+                skyGrad.addColorStop(0.55, 'rgba(90, 90, 90, 0.32)');
+                skyGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+                origCtx.fillStyle = skyGrad;
+                origCtx.fillRect(0, 0, w, h);
+
+                // أفق وأرضية ضبابية ناعمة
+                const groundGrad = origCtx.createLinearGradient(0, h * 0.72, 0, h * 0.92);
+                groundGrad.addColorStop(0, 'rgba(255,255,255,0)');
+                groundGrad.addColorStop(0.35, 'rgba(70,70,70,0.45)');
+                groundGrad.addColorStop(1, 'rgba(255,255,255,0)');
+                origCtx.fillStyle = groundGrad;
+                origCtx.fillRect(0, h * 0.7, w, h * 0.25);
+
+                // مسجد بعيد وقبة ومئذنة على اليسار
+                origCtx.fillStyle = 'rgba(75, 75, 75, 0.65)';
+                origCtx.beginPath();
+                origCtx.arc(305, 495, 42, Math.PI, 0);
+                origCtx.fillRect(255, 495, 100, 75);
+                origCtx.fill();
+                // هلال القبة
+                origCtx.fillRect(303, 442, 4, 14);
+
+                // مئذنة رفيعة
+                origCtx.fillStyle = 'rgba(65, 65, 65, 0.75)';
+                origCtx.fillRect(392, 415, 18, 155);
+                origCtx.beginPath();
+                origCtx.moveTo(388, 415);
+                origCtx.lineTo(414, 415);
+                origCtx.lineTo(401, 360);
+                origCtx.closePath();
+                origCtx.fill();
+
+                // مباني القلعة الرئيسية المدرجة
+                origCtx.fillStyle = 'rgba(30, 30, 30, 0.88)';
+                origCtx.fillRect(340, 535, 130, 55);
+                origCtx.fillRect(435, 475, 120, 115);
+                origCtx.fillRect(545, 425, 195, 165);
+
+                // تدرج إضاءة على جسم البرج الدائري الكبير لإعطاء عمق ثلاثي الأبعاد
+                const towerGrad = origCtx.createLinearGradient(725, 0, 885, 0);
+                towerGrad.addColorStop(0, 'rgba(12, 12, 12, 0.96)');
+                towerGrad.addColorStop(0.55, 'rgba(45, 45, 45, 0.85)');
+                towerGrad.addColorStop(1, 'rgba(115, 115, 115, 0.55)');
+                origCtx.fillStyle = towerGrad;
+                origCtx.fillRect(725, 315, 155, 275);
+
+                // شرفات البرج العلوية
+                for (let x = 730; x <= 860; x += 26) {
+                    origCtx.fillRect(x, 298, 15, 20);
+                }
+                // نوافذ صغيرة في البرج والقلعة
+                origCtx.fillStyle = '#e5e5e5';
+                for (let x = 750; x <= 845; x += 24) {
+                    origCtx.fillRect(x, 345, 8, 16);
+                }
+                for (let x = 580; x <= 680; x += 32) {
+                    origCtx.fillRect(x, 465, 10, 18);
+                    origCtx.fillRect(x, 505, 10, 18);
+                }
+
+                // سور جانبي يمين
+                origCtx.fillStyle = 'rgba(60, 60, 60, 0.65)';
+                origCtx.fillRect(875, 510, 150, 75);
+
+                // رسم أشجار نخيل
+                drawPalmTree(origCtx, 965, 585, 155, 0.85);
+                drawPalmTree(origCtx, 1045, 585, 110, 0.65);
+                drawPalmTree(origCtx, 605, 592, 95, 0.8);
+                drawPalmTree(origCtx, 685, 592, 90, 0.8);
+
+            } else if (sceneType === 'sanctuary') {
+                // مشهد الصرح المكعب والأروقة (مستوحى من الصورة الأولى)
+                const topSpray = origCtx.createLinearGradient(0, 0, 0, h * 0.42);
+                topSpray.addColorStop(0, 'rgba(18, 18, 18, 0.92)');
+                topSpray.addColorStop(0.5, 'rgba(65, 65, 65, 0.55)');
+                topSpray.addColorStop(1, 'rgba(255, 255, 255, 0)');
+                origCtx.fillStyle = topSpray;
+                origCtx.fillRect(0, 0, w, h * 0.45);
+
+                // أروقة خلفية بأقواس
+                origCtx.fillStyle = 'rgba(85, 85, 85, 0.45)';
+                origCtx.fillRect(40, 320, w - 80, 120);
+                origCtx.fillStyle = '#ffffff';
+                for (let x = 70; x < w - 90; x += 75) {
+                    origCtx.beginPath();
+                    origCtx.arc(x + 25, 375, 24, Math.PI, 0);
+                    origCtx.fillRect(x + 1, 375, 48, 65);
+                    origCtx.fill();
+                }
+
+                // المكعب المركزي بزاوية منظورية
+                origCtx.fillStyle = 'rgba(10, 10, 10, 0.96)';
+                origCtx.beginPath();
+                origCtx.moveTo(410, 265);
+                origCtx.lineTo(545, 245);
+                origCtx.lineTo(545, 475);
+                origCtx.lineTo(410, 465);
+                origCtx.closePath();
+                origCtx.fill();
+
+                origCtx.fillStyle = 'rgba(28, 28, 28, 0.92)';
+                origCtx.beginPath();
+                origCtx.moveTo(545, 245);
+                origCtx.lineTo(710, 268);
+                origCtx.lineTo(710, 468);
+                origCtx.lineTo(545, 475);
+                origCtx.closePath();
+                origCtx.fill();
+
+                // حزام زخرفي فاتح
+                origCtx.fillStyle = 'rgba(165, 165, 165, 0.65)';
+                origCtx.fillRect(410, 310, 300, 14);
+
+                // تجمعات ظلية في الساحة
+                const rng = createPRNG(101);
+                for (let i = 0; i < 160; i++) {
+                    const px = 140 + rng() * 820;
+                    const py = 465 + rng() * 85;
+                    origCtx.fillStyle = `rgba(30,30,30,${0.3 + rng() * 0.55})`;
+                    origCtx.fillRect(px, py, 5 + rng() * 6, 16 + rng() * 14);
+                }
+
+            } else if (sceneType === 'minaret') {
+                // قبة ومئذنة في الضباب
+                const mistCorner = origCtx.createRadialGradient(w - 120, 90, 20, w - 180, 150, 520);
+                mistCorner.addColorStop(0, 'rgba(30, 30, 30, 0.8)');
+                mistCorner.addColorStop(1, 'rgba(255, 255, 255, 0)');
+                origCtx.fillStyle = mistCorner;
+                origCtx.fillRect(0, 0, w, h);
+
+                origCtx.fillStyle = 'rgba(25, 25, 25, 0.9)';
+                origCtx.beginPath();
+                origCtx.arc(480, 430, 125, Math.PI, 0);
+                origCtx.fillRect(340, 430, 280, 145);
+                origCtx.fill();
+
+                // المئذنة
+                origCtx.fillStyle = 'rgba(18, 18, 18, 0.94)';
+                origCtx.fillRect(685, 220, 34, 355);
+                origCtx.beginPath();
+                origCtx.moveTo(678, 220);
+                origCtx.lineTo(726, 220);
+                origCtx.lineTo(702, 145);
+                origCtx.closePath();
+                origCtx.fill();
+
+                // قاعدة ضبابية
+                const baseFade = origCtx.createLinearGradient(0, 520, 0, 650);
+                baseFade.addColorStop(0, 'rgba(40,40,40,0.65)');
+                baseFade.addColorStop(1, 'rgba(255,255,255,0)');
+                origCtx.fillStyle = baseFade;
+                origCtx.fillRect(150, 520, 800, 130);
+            }
+
+            scheduleRender();
+        }
+
+        function drawPalmTree(ctx, x, baseY, height, opacity) {
+            ctx.save();
+            ctx.strokeStyle = `rgba(35, 35, 35, ${opacity})`;
+            ctx.fillStyle = `rgba(30, 30, 30, ${opacity})`;
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.moveTo(x, baseY);
+            ctx.quadraticCurveTo(x - 6, baseY - height * 0.5, x + 3, baseY - height);
+            ctx.stroke();
+
+            const topX = x + 3;
+            const topY = baseY - height;
+            const angles = [-2.6, -2.1, -1.6, -1.1, -0.6, -0.2, 0.3, 0.8, 2.9];
+            angles.forEach(ang => {
+                ctx.beginPath();
+                ctx.moveTo(topX, topY);
+                const endX = topX + Math.cos(ang) * (height * 0.34);
+                const endY = topY + Math.sin(ang) * (height * 0.28) + 12;
+                ctx.quadraticCurveTo(
+                    topX + Math.cos(ang) * (height * 0.18),
+                    topY + Math.sin(ang) * (height * 0.12) - 8,
+                    endX,
+                    endY
+                );
+                ctx.lineWidth = 2.5;
+                ctx.stroke();
+            });
+            ctx.restore();
+        }
+
+        // ==========================================
+        // 4. محرك التنقيط ورذاذ الحبر الحبيبي (Stippling Engine)
+        // ==========================================
+        function renderStippleArt() {
+            const w = originalCanvas.width;
+            const h = originalCanvas.height;
+            if (!w || !h) return;
+
+            outputCanvas.width = w;
+            outputCanvas.height = h;
+
+            const srcData = origCtx.getImageData(0, 0, w, h).data;
+            const ink = hexToRgb(state.inkColor);
+            const paper = hexToRgb(state.paperColor);
+
+            // 1. تعبئة خلفية الورق
+            outCtx.fillStyle = state.paperColor;
+            outCtx.fillRect(0, 0, w, h);
+
+            const rng = createPRNG(randomSeed);
+
+            // 2. إضافة ملمس الورق الرملي المحبب (Paper Fiber Texture)
+            if (state.paperTexture > 0) {
+                const texImg = outCtx.getImageData(0, 0, w, h);
+                const tData = texImg.data;
+                const texStrength = (state.paperTexture / 100) * 18;
+                for (let i = 0; i < tData.length; i += 4) {
+                    const grain = (rng() - 0.5) * texStrength;
+                    tData[i] = Math.min(255, Math.max(0, paper.r + grain));
+                    tData[i + 1] = Math.min(255, Math.max(0, paper.g + grain));
+                    tData[i + 2] = Math.min(255, Math.max(0, paper.b + grain));
+                }
+                outCtx.putImageData(texImg, 0, 0);
+            }
+
+            // معاملات التأثير
+            const densityFactor = state.density / 100;       // 0.2 -> 1.0
+            const diffusionRadius = (state.diffusion / 100) * 26; // تشتت الحواف بالبكسل
+            const skySprayIntensity = state.skySpray / 100;  // رذاذ السماء العلوي
+            const contrastPower = 0.65 + (state.contrast / 100) * 1.65;
+            const baseDotSize = state.grainSize;
+
+            // 3. حساب خريطة الكثافة لكل بكسل مع تشتت الحواف
+            // نستخدم أخذ عينات ذكي (Stochastic Importance Sampling) لتوليد مئات الآلاف من النقاط بسرعة فائقة
+            const totalSamples = Math.floor((w * h) * (0.45 + densityFactor * 1.35));
+
+            // رسم النقاط على دفعات لونية لسرعة الأداء الفائقة
+            outCtx.fillStyle = `rgb(${ink.r}, ${ink.g}, ${ink.b})`;
+
+            for (let i = 0; i < totalSamples; i++) {
+                // اختيار موقع عشوائي
+                let x = rng() * w;
+                let y = rng() * h;
+
+                // تطبيق إزاحة ضبابية للحواف (Edge Diffusion / Mist)
+                // توزيع غاوسي تقريبي يجعل الحواف تتلاشى كالرذاذ
+                const spread = (rng() + rng() - 1) * diffusionRadius;
+                const spreadY = (rng() + rng() - 1) * diffusionRadius;
+
+                const sampleX = Math.min(w - 1, Math.max(0, Math.floor(x + spread)));
+                const sampleY = Math.min(h - 1, Math.max(0, Math.floor(y + spreadY)));
+
+                const idx = (sampleY * w + sampleX) * 4;
+                const r = srcData[idx];
+                const g = srcData[idx + 1];
+                const b = srcData[idx + 2];
+                const a = srcData[idx + 3] / 255;
+
+                // حساب درجة السطوع (0 = أسود داكن، 1 = أبيض ناصع)
+                const lum = ((0.299 * r + 0.587 * g + 0.114 * b) / 255) * a + (1 - a);
+                let darkness = Math.max(0, 1 - lum);
+
+                // تعزيز التباين
+                darkness = Math.pow(darkness, 1 / contrastPower);
+
+                // إضافة رذاذ السماء العلوي السحابي (Atmospheric Top Spray)
+                const normY = y / h;
+                if (skySprayIntensity > 0 && normY < 0.48) {
+                    const topFactor = Math.pow(1 - (normY / 0.48), 2.1);
+                    const waveNoise = 0.75 + 0.25 * Math.sin(x * 0.012 + y * 0.018);
+                    const mistAdd = topFactor * skySprayIntensity * 0.62 * waveNoise;
+                    darkness = Math.min(1, darkness + mistAdd);
+                }
+
+                // تلاشي ناعم عند الحواف السفلية (White Void Fade)
+                if (normY > 0.84) {
+                    const bottomFade = 1 - ((normY - 0.84) / 0.16);
+                    darkness *= Math.max(0, bottomFade);
+                }
+
+                // احتمالية وضع نقطة حبر بناءً على الظلام والكثافة
+                if (rng() < darkness * (0.55 + densityFactor * 0.65)) {
+                    // تنويع حجم النقطة بين حبيبات مجهرية ورذاذ متوسط
+                    const sizeRoll = rng();
+                    let dotR = baseDotSize * (0.45 + darkness * 0.75);
+                    if (sizeRoll > 0.94) {
+                        dotR *= 1.65; // رذاذ أكبر متناثر
+                    } else if (sizeRoll < 0.45) {
+                        dotR *= 0.6;  // غبار حبري ناعم
+                    }
+
+                    // تنويع الشفافية لمحاكاة امتصاص الورق للحبر
+                    outCtx.globalAlpha = Math.min(0.96, 0.28 + darkness * 0.72 * (0.6 + rng() * 0.4));
+
+                    // رسم الحبيبة (مستطيل دقيق أو دائرة صغيرة جداً لملمس رملي حاد)
+                    if (dotR < 1.3) {
+                        outCtx.fillRect(x, y, dotR, dotR);
+                    } else {
+                        outCtx.beginPath();
+                        outCtx.arc(x, y, dotR * 0.55, 0, Math.PI * 2);
+                        outCtx.fill();
+                    }
+                }
+            }
+
+            // 4. إضافة بقع بيضاء مجهرية داخل المناطق شديدة السواد (كما في الكعبة والقلعة بالصورة المرجعية)
+            const highlightFlecks = Math.floor(totalSamples * 0.018);
+            outCtx.fillStyle = state.paperColor;
+            for (let j = 0; j < highlightFlecks; j++) {
+                const fx = rng() * w;
+                const fy = rng() * h;
+                const sIdx = (Math.floor(fy) * w + Math.floor(fx)) * 4;
+                const lum = (0.299 * srcData[sIdx] + 0.587 * srcData[sIdx + 1] + 0.114 * srcData[sIdx + 2]) / 255;
+                if (lum < 0.28 && rng() < 0.45) {
+                    outCtx.globalAlpha = 0.45 + rng() * 0.45;
+                    const fSize = baseDotSize * (0.5 + rng() * 0.9);
+                    outCtx.fillRect(fx, fy, fSize, fSize);
+                }
+            }
+
+            outCtx.globalAlpha = 1.0;
+            setStatusReady();
+        }
+
+        function scheduleRender() {
+            setStatusWorking();
+            clearTimeout(renderTimeout);
+            renderTimeout = setTimeout(() => {
+                requestAnimationFrame(() => {
+                    renderStippleArt();
+                });
+            }, 45);
+        }
+
+        // ==========================================
+        // 5. تحديث حالة الواجهة والخطوات
+        // ==========================================
+        function setStatusWorking() {
+            const overlay = document.getElementById('processingOverlay');
+            overlay.classList.remove('hidden');
+            document.getElementById('statusHeadline').textContent = i18n[currentLang].statusWorkingTitle;
+            document.getElementById('statusSubtext').textContent = i18n[currentLang].statusWorkingDesc;
+            document.getElementById('progressLine').style.width = '55%';
+            document.getElementById('stepDot4').classList.remove('step-dot-active');
+        }
+
+        function setStatusReady() {
+            const overlay = document.getElementById('processingOverlay');
+            overlay.classList.add('hidden');
+            // ضمان ظهور الكانفاس بوضوح على جميع الشاشات بما فيها الهواتف المحمولة
+            if (!isComparing) {
+                outputCanvas.classList.remove('hidden');
+                outputCanvas.style.display = 'block';
+                outputCanvas.style.opacity = '1';
+            }
+            document.getElementById('statusHeadline').textContent = i18n[currentLang].statusReadyTitle;
+            document.getElementById('statusSubtext').textContent = i18n[currentLang].statusReadyDesc;
+            document.getElementById('progressLine').style.width = '92%';
+            document.getElementById('stepDot4').classList.add('step-dot-active');
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toastMessage');
+            toast.textContent = msg;
+            toast.style.opacity = '1';
+            setTimeout(() => {
+                toast.style.opacity = '0';
+            }, 3000);
+        }
+
+        // ==========================================
+        // 6. تحميل الصور من المستخدم أو السحب والإفلات
+        // ==========================================
+        function handleImageFile(file) {
+            if (!file || !file.type.startsWith('image/')) return;
+            if (!consumeTrialOrPromptUpgrade()) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    // تحجيم متوازن للحفاظ على السرعة والجودة العالية (حتى 1400px)
+                    const maxDim = 1350;
+                    let w = img.width;
+                    let h = img.height;
+                    if (w > maxDim || h > maxDim) {
+                        if (w > h) {
+                            h = Math.round((h * maxDim) / w);
+                            w = maxDim;
+                        } else {
+                            w = Math.round((w * maxDim) / h);
+                            h = maxDim;
+                        }
+                    }
+
+                    originalCanvas.width = w;
+                    originalCanvas.height = h;
+                    origCtx.fillStyle = '#ffffff';
+                    origCtx.fillRect(0, 0, w, h);
+                    origCtx.drawImage(img, 0, 0, w, h);
+
+                    document.getElementById('resolutionBadge').textContent = `${w} × ${h} px`;
+                    if (isComparing) toggleCompare(false);
+                    scheduleRender();
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        document.getElementById('uploadBtn').addEventListener('click', () => {
+            document.getElementById('imageInput').click();
+        });
+
+        document.getElementById('imageInput').addEventListener('change', (e) => {
+            if (e.target.files && e.target.files[0]) {
+                handleImageFile(e.target.files[0]);
+            }
+        });
+
+        // السحب والإفلات
+        const dropZone = document.getElementById('dropZone');
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('ring-2', 'ring-emerald-400');
+        });
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('ring-2', 'ring-emerald-400');
+        });
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('ring-2', 'ring-emerald-400');
+            if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+                handleImageFile(e.dataTransfer.files[0]);
+            }
+        });
+
+        // ==========================================
+        // 7. ربط أدوات التحكم والألوان والقوالب
+        // ==========================================
+        function updateInkColor(hex) {
+            state.inkColor = hex;
+            document.getElementById('inkColorPicker').value = hex;
+            document.getElementById('inkHexLabel').textContent = hex.toUpperCase();
+            scheduleRender();
+        }
+
+        document.getElementById('inkColorPicker').addEventListener('input', (e) => {
+            updateInkColor(e.target.value);
+        });
+
+        document.querySelectorAll('.color-swatch').forEach(btn => {
+            btn.addEventListener('click', () => {
+                updateInkColor(btn.dataset.color);
+            });
+        });
+
+        // لون الورق
+        function updatePaperColor(hex) {
+            state.paperColor = hex;
+            document.getElementById('paperColorPicker').value = hex;
+            scheduleRender();
+        }
+        document.getElementById('paperColorPicker').addEventListener('input', (e) => {
+            updatePaperColor(e.target.value);
+        });
+        document.querySelectorAll('.paper-swatch').forEach(btn => {
+            btn.addEventListener('click', () => {
+                updatePaperColor(btn.dataset.paper);
+            });
+        });
+
+        // المنزلقات
+        const sliders = [
+            { id: 'densitySlider', valId: 'densityVal', key: 'density', suffix: '%', scale: 1 },
+            { id: 'diffusionSlider', valId: 'diffusionVal', key: 'diffusion', suffix: '%', scale: 1 },
+            { id: 'skySpraySlider', valId: 'skySprayVal', key: 'skySpray', suffix: '%', scale: 1 },
+            { id: 'grainSizeSlider', valId: 'grainSizeVal', key: 'grainSize', suffix: 'x', scale: 0.1 },
+            { id: 'contrastSlider', valId: 'contrastVal', key: 'contrast', suffix: '%', scale: 1 },
+            { id: 'paperTexSlider', valId: 'paperTexVal', key: 'paperTexture', suffix: '%', scale: 1 },
+        ];
+
+        sliders.forEach(s => {
+            const el = document.getElementById(s.id);
+            el.addEventListener('input', () => {
+                const raw = parseFloat(el.value);
+                const val = s.scale === 1 ? raw : Number((raw * s.scale).toFixed(1));
+                state[s.key] = val;
+                document.getElementById(s.valId).textContent = `${val}${s.suffix}`;
+                scheduleRender();
+            });
+        });
+
+        // القوالب اللونية الجاهزة
+        const presets = {
+            cobalt: { inkColor: '#0b2b8c', paperColor: '#f6f4ee', density: 78, diffusion: 62, skySpray: 55, grainSize: 1.4, contrast: 58, paperTexture: 40 },
+            charcoal: { inkColor: '#18181b', paperColor: '#ffffff', density: 82, diffusion: 68, skySpray: 48, grainSize: 1.3, contrast: 65, paperTexture: 35 },
+            crimson: { inkColor: '#881337', paperColor: '#f7f3eb', density: 75, diffusion: 60, skySpray: 50, grainSize: 1.5, contrast: 56, paperTexture: 45 },
+            emerald: { inkColor: '#065f46', paperColor: '#f4f7f5', density: 80, diffusion: 64, skySpray: 58, grainSize: 1.4, contrast: 60, paperTexture: 38 }
+        };
+
+        function applyPreset(p) {
+            Object.assign(state, p);
+            document.getElementById('inkColorPicker').value = p.inkColor;
+            document.getElementById('inkHexLabel').textContent = p.inkColor.toUpperCase();
+            document.getElementById('paperColorPicker').value = p.paperColor;
+
+            document.getElementById('densitySlider').value = p.density;
+            document.getElementById('densityVal').textContent = `${p.density}%`;
+
+            document.getElementById('diffusionSlider').value = p.diffusion;
+            document.getElementById('diffusionVal').textContent = `${p.diffusion}%`;
+
+            document.getElementById('skySpraySlider').value = p.skySpray;
+            document.getElementById('skySprayVal').textContent = `${p.skySpray}%`;
+
+            document.getElementById('grainSizeSlider').value = Math.round(p.grainSize * 10);
+            document.getElementById('grainSizeVal').textContent = `${p.grainSize}x`;
+
+            document.getElementById('contrastSlider').value = p.contrast;
+            document.getElementById('contrastVal').textContent = `${p.contrast}%`;
+
+            document.getElementById('paperTexSlider').value = p.paperTexture;
+            document.getElementById('paperTexVal').textContent = `${p.paperTexture}%`;
+
+            scheduleRender();
+        }
+
+        document.querySelectorAll('.preset-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const p = presets[btn.dataset.preset];
+                if (p) applyPreset(p);
+            });
+        });
+
+        // المشاهد المدمجة السفلية
+        document.querySelectorAll('.sample-scene-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (!consumeTrialOrPromptUpgrade()) return;
+                if (isComparing) toggleCompare(false);
+                generateBuiltInScene(btn.dataset.scene);
+            });
+        });
+
+        // زر إعادة التوليد العشوائي
+        document.getElementById('reseedBtn').addEventListener('click', () => {
+            if (!consumeTrialOrPromptUpgrade()) return;
+            randomSeed = Math.floor(Math.random() * 999999) + 1;
+            scheduleRender();
+        });
+
+        // زر إعادة الضبط
+        document.getElementById('resetBtn').addEventListener('click', () => {
+            applyPreset(presets.cobalt);
+        });
+
+        // زر المقارنة مع الأصل
+        function toggleCompare(forceState) {
+            isComparing = typeof forceState === 'boolean' ? forceState : !isComparing;
+            const badge = document.getElementById('originalBadge');
+            const btnSpan = document.querySelector('#compareBtn span');
+
+            if (isComparing) {
+                outputCanvas.classList.add('hidden');
+                outputCanvas.style.display = 'none';
+                originalCanvas.classList.remove('hidden');
+                originalCanvas.style.display = 'block';
+                badge.classList.remove('hidden');
+                btnSpan.textContent = i18n[currentLang].compareBtnActive;
+            } else {
+                originalCanvas.classList.add('hidden');
+                originalCanvas.style.display = 'none';
+                outputCanvas.classList.remove('hidden');
+                outputCanvas.style.display = 'block';
+                badge.classList.add('hidden');
+                btnSpan.textContent = i18n[currentLang].compareBtn;
+            }
+        }
+        document.getElementById('compareBtn').addEventListener('click', () => toggleCompare());
+
+// زر تحميل النتيجة PNG
+    document.getElementById('downloadBtn').addEventListener('click', async () => {
+      if (!consumeTrialOrPromptUpgrade()) return;
+      const fileName = `stipple-art-khaled-${Date.now()}.png`;
+      const dataUrl = outputCanvas.toDataURL('image/png');
+
+      // إذا كان يعمل داخل برنامج سطح المكتب (exe)
+      if (window.pywebview && window.pywebview.api && window.pywebview.api.save_image) {
+        const res = await window.pywebview.api.save_image(dataUrl, fileName);
+        if (res && res.status === 'success') {
+          showToast(i18n[currentLang].toastDownloaded);
+        }
+        return;
+      }
+
+      // إذا كان يعمل في المتصفح العادي
+      const link = document.createElement('a');
+      link.download = fileName;
+      link.href = dataUrl;
+      link.click();
+      showToast(i18n[currentLang].toastDownloaded);
+    });
+        // أحداث نوافذ الاشتراك والتبرع
+        document.getElementById('headerQuotaBtn').addEventListener('click', openSubscriptionModal);
+        document.getElementById('openSubModalBtn').addEventListener('click', openSubscriptionModal);
+        document.getElementById('sidebarUpgradeLink').addEventListener('click', openSubscriptionModal);
+        document.getElementById('closeSubModalBtn').addEventListener('click', closeSubscriptionModal);
+
+        document.getElementById('openDonateModalBtn').addEventListener('click', openDonationModal);
+        document.getElementById('sidebarDonateBtn').addEventListener('click', openDonationModal);
+        document.getElementById('footerDonateLink').addEventListener('click', openDonationModal);
+        document.getElementById('closeDonateModalBtn').addEventListener('click', closeDonationModal);
+
+        document.querySelectorAll('.donate-amt-btn').forEach(btn => {
+            btn.addEventListener('click', () => updateDonationAmount(btn.dataset.amt));
+        });
+        document.getElementById('customDonateInput').addEventListener('input', (e) => {
+            updateDonationAmount(e.target.value);
+        });
+
+        document.getElementById('copyPaypalEmailBtn').addEventListener('click', () => {
+            const tempInput = document.createElement('textarea');
+            tempInput.value = PAYPAL_EMAIL;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            showToast(i18n[currentLang].toastEmailCopied);
+        });
+
+        document.getElementById('activateProBtn').addEventListener('click', () => {
+            const tx = document.getElementById('txIdInput').value.trim();
+            billingState.isPro = true;
+            billingState.proExpiry = Date.now() + MONTH_MS;
+            billingState.txId = tx || "PAYPAL-PRO-10USD";
+            saveBillingState(billingState);
+            updateBillingUI();
+            closeSubscriptionModal();
+            showToast(i18n[currentLang].toastProActivated);
+        });
+
+        document.getElementById('simZeroQuotaBtn').addEventListener('click', () => {
+            billingState.isPro = false;
+            billingState.used = WEEKLY_FREE_LIMIT;
+            saveBillingState(billingState);
+            updateBillingUI();
+        });
+
+        document.getElementById('resetQuotaTestBtn').addEventListener('click', () => {
+            billingState.isPro = false;
+            billingState.used = 0;
+            billingState.weekStart = Date.now();
+            saveBillingState(billingState);
+            updateBillingUI();
+        });
+
+        // ==========================================
+        // 8. تبديل اللغة (العربية <-> الإنجليزية)
+        // ==========================================
+        function switchLanguage(lang) {
+            currentLang = lang;
+            const htmlEl = document.documentElement;
+            htmlEl.lang = lang;
+            htmlEl.dir = lang === 'ar' ? 'rtl' : 'ltr';
+
+            document.getElementById('langToggleText').textContent = lang === 'ar' ? 'English' : 'العربية';
+
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                if (i18n[lang][key]) {
+                    el.innerHTML = i18n[lang][key];
+                }
+            });
+
+            // تحديث نص زر المقارنة حسب حالته
+            const btnSpan = document.querySelector('#compareBtn span');
+            btnSpan.textContent = isComparing ? i18n[lang].compareBtnActive : i18n[lang].compareBtn;
+            updateBillingUI();
+            updateDonationAmount(document.getElementById('customDonateInput').value);
+        }
+
+        document.getElementById('langToggleBtn').addEventListener('click', () => {
+            switchLanguage(currentLang === 'ar' ? 'en' : 'ar');
+        });
+
+        // مراقبة تغيير حجم الشاشة والهاتف لضمان ظهور اللوحة دائماً دون اختفاء
+        let resizeRaf = null;
+        function ensureCanvasVisibleOnResize() {
+            if (resizeRaf) cancelAnimationFrame(resizeRaf);
+            resizeRaf = requestAnimationFrame(() => {
+                if (!isComparing) {
+                    outputCanvas.classList.remove('hidden');
+                    outputCanvas.style.display = 'block';
+                }
+                if (originalCanvas.width > 0 && originalCanvas.height > 0) {
+                    renderStippleArt();
+                }
+            });
+        }
+
+        window.addEventListener('resize', ensureCanvasVisibleOnResize);
+        if (typeof ResizeObserver !== 'undefined') {
+            const stageEl = document.getElementById('previewStageContainer');
+            if (stageEl) {
+                const ro = new ResizeObserver(() => {
+                    if (!isComparing && outputCanvas.width > 0) {
+                        outputCanvas.style.display = 'block';
+                    }
+                });
+                ro.observe(stageEl);
+            }
+        }
+
+        // تشغيل المشهد الافتراضي عند تحميل الصفحة بدون استهلاك أي تجربة من الرصيد
+        window.addEventListener('DOMContentLoaded', () => {
+            billingState = loadBillingState();
+            updateBillingUI();
+            updateDonationAmount(5);
+            generateBuiltInScene('fortress');
+            requestAnimationFrame(() => {
+                renderStippleArt();
+            });
+        });
+
+        window.onload = function() {
+            billingState = loadBillingState();
+            updateBillingUI();
+            if (!originalCanvas.width) {
+                generateBuiltInScene('fortress');
+            } else {
+                requestAnimationFrame(() => renderStippleArt());
+            }
+        };
+    </script>
+</body>
+</html>
